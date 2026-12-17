@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sports Car Studio 3D</title>
+<style>
+:root{--bg:#080d16;--panel:#111b2b;--line:#263951;--blue:#35adff;--muted:#93a8c2;--white:#f3f7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:14px system-ui,Arial;overflow-x:hidden}
+header{height:62px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:#0b1320;border-bottom:1px solid #1e3048}
+.logo{font-weight:900;letter-spacing:1px}.logo span{color:var(--blue)}.tag{border:1px solid #24527a;border-radius:20px;padding:7px 10px;color:#9bd7ff;font-size:10px}
+main{padding:15px 14px 90px}.intro h1{font-size:23px;margin:3px 0}.intro p{color:var(--muted);font-size:12px;margin:0}
+.viewer{height:290px;margin-top:13px;border:1px solid #29415e;border-radius:18px;overflow:hidden;position:relative;background:radial-gradient(ellipse at 50% 58%,#1d3b58 0,#101d2d 44%,#090f19 80%)}
+#view3d{width:100%;height:100%;display:block;touch-action:none}.viewtag{position:absolute;top:12px;left:13px;font-size:10px;letter-spacing:1.2px;color:#c0d8f2;background:#08111dbb;padding:6px 8px;border-radius:8px}
+.hint{position:absolute;bottom:10px;right:12px;font-size:10px;color:#9bb2ca;background:#08111dbb;padding:6px 8px;border-radius:8px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:11px 0}
+.stat{background:#111b2a;border:1px solid var(--line);border-radius:12px;padding:10px}.stat b{font-size:18px;display:block}.stat small{font-size:9px;color:var(--muted);letter-spacing:.6px}
+.head{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 9px}.head b{font-size:15px}.head small{font-size:10px;color:var(--muted)}
+.tabs{display:flex;gap:7px;overflow:auto;padding-bottom:5px}.tab{white-space:nowrap;background:#111b2a;border:1px solid var(--line);color:#c0d0e4;padding:9px 12px;border-radius:10px;font-size:11px}.tab.active{background:#10416a;border-color:#238dd1;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.part{background:linear-gradient(145deg,#16243a,#101827);border:1px solid var(--line);border-radius:13px;padding:11px;min-height:114px}.part .ico{font-size:19px}.part b{display:block;font-size:12px;margin:6px 0 3px}.part small{font-size:10px;color:var(--muted)}.bar{height:4px;background:#28394e;border-radius:5px;margin:8px 0}.bar i{display:block;height:100%;background:#35adff;border-radius:5px}
+.btn{border:0;border-radius:9px;background:#138bd7;color:white;padding:9px;width:100%;font-weight:800;font-size:10px}.btn:disabled{background:#1c674d;color:#c6f5df}
+.colors{display:flex;gap:12px;flex-wrap:wrap}.swatch{width:34px;height:34px;border-radius:50%;border:2px solid #dcecff;box-shadow:0 0 0 2px #324962}
+.tools{display:flex;gap:8px;margin-top:9px}.tools button{flex:1;background:#142338;border:1px solid #2a425e;color:#c9def5;border-radius:9px;padding:9px;font-size:10px}
+.note{font-size:10px;color:#8298b2;line-height:1.5;margin-top:13px}
+.toast{position:fixed;bottom:74px;left:50%;transform:translateX(-50%);background:#15513d;border:1px solid #2d8a67;padding:10px 14px;border-radius:10px;opacity:0;transition:.2s;z-index:10;white-space:nowrap}.toast.show{opacity:1}
+nav{position:fixed;bottom:0;left:0;right:0;height:57px;background:#0b1320f5;border-top:1px solid #263951;display:flex;justify-content:space-around;align-items:center;color:#a9bdd4;font-size:10px}
+</style>
+</head>
+<body>
+<header><div class="logo">SPORTS CAR <span>STUDIO</span></div><div class="tag">ALL UPGRADES FREE</div></header>
+<main>
+<div class="intro"><h1>Build your dream machine.</h1><p>Rotate • Inspect • Upgrade • Make it yours</p></div>
+<div class="viewer"><canvas id="view3d"></canvas><div class="viewtag">LIVE 3D WORKSHOP</div><div class="hint">Drag to rotate • Pinch to zoom</div></div>
+<div class="tools"><button onclick="resetView()">⟳ RESET VIEW</button><button onclick="toggleWire()">◇ SHOW DETAILS</button><button onclick="toggleEngine()">⚙ ENGINE VIEW</button></div>
+<div class="stats"><div class="stat"><b id="hp">420</b><small>HORSEPOWER</small></div><div class="stat"><b id="torque">520</b><small>TORQUE Nm</small></div><div class="stat"><b id="speed">305</b><small>TOP SPEED km/h</small></div></div>
+<div class="head"><b>Upgrade workshop</b><small id="installed">0 installed</small></div>
+<div class="tabs" id="tabs"></div><div id="parts" class="grid"></div>
+<div class="head"><b>Paint studio</b><small>Live body paint</small></div>
+<div class="colors">
+<div class="swatch" style="background:#e51d35" onclick="setPaint(0xe51d35)"></div>
+<div class="swatch" style="background:#172235" onclick="setPaint(0x172235)"></div>
+<div class="swatch" style="background:#168fe8" onclick="setPaint(0x168fe8)"></div>
+<div class="swatch" style="background:#e9edf4" onclick="setPaint(0xe9edf4)"></div>
+<div class="swatch" style="background:#19a76d" onclick="setPaint(0x19a76d)"></div>
+<div class="swatch" style="background:#a65aff" onclick="setPaint(0xa65aff)"></div>
+<div class="swatch" style="background:#f08a25" onclick="setPaint(0xf08a25)"></div>
+</div>
+<p class="note">This prototype uses a procedurally built 3D concept car. A production release can replace it with a detailed licensed GLB vehicle model and detailed manufacturer-specific parts.</p>
+</main>
+<nav><span>⌂ Garage</span><span>⚙ Upgrades</span><span>◉ Paint</span><span>▣ Build</span></nav><div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const categories={
+"Engine":[["🌀","Twin Turbo Kit","+55 HP"],["🧠","Performance ECU","+25 HP"],["❄️","Intercooler","+15 HP"],["🔩","Forged Pistons","+20 HP"],["🌬️","Cold Air Intake","+10 HP"],["🔥","Race Exhaust","+18 HP"],["💧","High-flow Radiator","Cooling +"]],
+"Transmission":[["⚙️","Race Gearbox","Shift speed +"],["🧲","Performance Clutch","Torque +"],["🔧","LSD Differential","Traction +"],["🔩","Lightweight Driveshaft","Weight -"]],
+"Suspension":[["〰️","Adjustable Coilovers","Handling +"],["🦾","Sport Control Arms","Stability +"],["↔️","Anti-roll Bars","Cornering +"],["🎯","Quick Steering Rack","Response +"]],
+"Brakes":[["🛑","Big Brake Kit","Stopping +"],["⭕","Vented Brake Discs","Cooling +"],["🔴","Race Brake Pads","Grip +"],["🧠","Performance ABS","Control +"]],
+"Wheels & Tyres":[["⭕","Forged Alloy Wheels","Weight -"],["🏁","Semi-slick Tyres","Grip +"],["🛞","Track Tyres","Grip ++"]],
+"Body Kit":[["🪽","Carbon Rear Spoiler","Downforce +"],["🚘","Front Splitter","Aero +"],["🛡️","Widebody Kit","Style +"],["💨","Side Skirts","Aero +"]]
+};
+let current="Engine", installed=new Set(), hp=420, torque=520, speed=305;
+const tabs=document.getElementById('tabs');
+Object.keys(categories).forEach((cat,i)=>{let b=document.createElement('button');b.className='tab'+(i===0?' active':'');b.textContent=cat;b.onclick=()=>{current=cat;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.textContent===cat));renderParts()};tabs.appendChild(b)});
+function renderParts(){document.getElementById('parts').innerHTML=categories[current].map((p,i)=>{let id=current+'-'+i,done=installed.has(id);return `<div class="part"><div class="ico">${p[0]}</div><b>${p[1]}</b><small>${p[2]}</small><div class="bar"><i style="width:${done?100:28}%"></i></div><button class="btn" ${done?'disabled':''} onclick="install('${id}','${p[1]}')">${done?'✓ INSTALLED':'INSTALL FREE'}</button></div>`}).join('')}
+function install(id,name){if(installed.has(id))return;installed.add(id);
+if(id.startsWith('Engine')){hp+=id.endsWith('-0')?55:id.endsWith('-1')?25:15;torque+=22;speed+=id.endsWith('-0')?9:3}
+if(id.startsWith('Transmission')){torque+=8;speed+=2}
+document.getElementById('hp').textContent=hp;document.getElementById('torque').textContent=torque;document.getElementById('speed').textContent=speed;document.getElementById('installed').textContent=installed.size+' installed';
+if(id==='Body Kit-0') spoiler.visible=true;
+if(id==='Wheels & Tyres-0') wheels.forEach(w=>w.material.color.setHex(0xd5e1f2));
+if(id==='Engine-0') turbo.visible=true;
+renderParts();showToast(name+' installed FREE')}
+function showToast(s){let t=document.getElementById('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600)}
+let scene,camera,renderer,car,bodyMat,wheels=[],spoiler,turbo,engineGroup,wire=false,engineMode=false;
+function init3D(){
+ const canvas=document.getElementById('view3d');
+ scene=new THREE.Scene();scene.fog=new THREE.Fog(0x101d2d,12,28);
+ camera=new THREE.PerspectiveCamera(38,canvas.clientWidth/canvas.clientHeight,.1,100);camera.position.set(6,4.2,7.5);
+ renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ scene.add(new THREE.HemisphereLight(0xb9ddff,0x182234,2));
+ let key=new THREE.DirectionalLight(0xffffff,3);key.position.set(4,8,5);scene.add(key);
+ let rim=new THREE.PointLight(0x269dff,35,14);rim.position.set(-5,2,-3);scene.add(rim);
+ let floor=new THREE.Mesh(new THREE.CircleGeometry(8,64),new THREE.MeshStandardMaterial({color:0x101b2a,roughness:.7,metalness:.25}));floor.rotation.x=-Math.PI/2;floor.position.y=-.65;scene.add(floor);
+ let ring=new THREE.Mesh(new THREE.TorusGeometry(4.2,.012,8,100),new THREE.MeshBasicMaterial({color:0x1b5c8a}));ring.rotation.x=Math.PI/2;ring.position.y=-.62;scene.add(ring);
+ car=new THREE.Group();scene.add(car);
+ bodyMat=new THREE.MeshStandardMaterial({color:0xe51d35,metalness:.72,roughness:.24});
+ const dark=new THREE.MeshStandardMaterial({color:0x101722,metalness:.5,roughness:.35}),glass=new THREE.MeshPhysicalMaterial({color:0x16334c,metalness:.5,roughness:.12,transparent:true,opacity:.86}),rubber=new THREE.MeshStandardMaterial({color:0x080b10,roughness:.85}),rimMat=new THREE.MeshStandardMaterial({color:0x8497ae,metalness:.9,roughness:.2});
+ function box(parent,x,y,z,sx,sy,sz,mat){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);parent.add(m);return m}
+ function wheel(x,z){let tire=new THREE.Mesh(new THREE.CylinderGeometry(.53,.53,.34,32),rubber);tire.rotation.z=Math.PI/2;tire.position.set(x,-.12,z);car.add(tire);let rim=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.355,24),rimMat);rim.rotation.z=Math.PI/2;rim.position.copy(tire.position);car.add(rim);let hub=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.37,16),dark);hub.rotation.z=Math.PI/2;hub.position.copy(tire.position);car.add(hub);wheels.push(rim,tire)}
+ // Main low-slung body
+ let base=new THREE.Mesh(new THREE.BoxGeometry(4.8,.55,1.95),bodyMat);base.position.y=.15;car.add(base);
+ let hood=new THREE.Mesh(new THREE.BoxGeometry(1.45,.22,1.88),bodyMat);hood.position.set(1.58,.43,0);car.add(hood);
+ let rear=new THREE.Mesh(new THREE.BoxGeometry(1.05,.27,1.9),bodyMat);rear.position.set(-1.82,.43,0);car.add(rear);
+ let cabin=new THREE.Mesh(new THREE.BoxGeometry(2.05,.72,1.55),glass);cabin.position.set(-.12,.78,0);car.add(cabin);
+ let roof=new THREE.Mesh(new THREE.BoxGeometry(.95,.12,1.52),dark);roof.position.set(-.12,1.19,0);car.add(roof);
+ // front and rear bumpers, splitter
+ box(car,2.48,-.04,0,.22,.27,2.02,dark);box(car,2.58,-.23,0,.5,.08,2.1,dark);
+ box(car,-2.48,-.02,0,.25,.28,2.02,dark);
+ // headlights and rear lamps
+ let lamp=new THREE.MeshStandardMaterial({color:0xc7edff,emissive:0x70cfff,emissiveIntensity:1.7});
+ box(car,2.36,.28,.72,.18,.08,.35,lamp);box(car,2.36,.28,-.72,.18,.08,.35,lamp);
+ let red=new THREE.MeshStandardMaterial({color:0xff233e,emissive:0x99001b,emissiveIntensity:1.4});
+ box(car,-2.39,.25,.72,.1,.09,.38,red);box(car,-2.39,.25,-.72,.1,.09,.38,red);
+ wheel(1.48,.94);wheel(1.48,-.94);wheel(-1.55,.94);wheel(-1.55,-.94);
+ // spoiler assembly
+ spoiler=new THREE.Group();box(spoiler,-2.12,.95,0,.12,.55,.12,dark);box(spoiler,-2.12,.95,0,.12,.55,.12,dark);box(spoiler,-2.08,1.25,0,.2,.1,2.05,dark);spoiler.position.y=.1;car.add(spoiler);
+ // engine bay details visible when toggled
+ engineGroup=new THREE.Group();box(engineGroup,-1.55,.64,0,.85,.22,.95,dark);for(let i=0;i<3;i++)box(engineGroup,-1.55,.8,(i-1)*.28,.52,.12,.12,rimMat);car.add(engineGroup);engineGroup.visible=false;
+ turbo=new THREE.Group();let tor=new THREE.Mesh(new THREE.TorusGeometry(.22,.08,12,24),rimMat);tor.position.set(-1.7,.9,.55);turbo.add(tor);car.add(turbo);turbo.visible=false;
+ spoiler.visible=false;
+ // wheel arcs detail
+ car.rotation.y=-.25;
+ let dragging=false,lastX=0,lastY=0;
+ canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
+ canvas.addEventListener('pointermove',e=>{if(!dragging)return;car.rotation.y+=(e.clientX-lastX)*.012;car.rotation.x=Math.max(-.15,Math.min(.15,car.rotation.x+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY});
+ canvas.addEventListener('pointerup',()=>dragging=false);canvas.addEventListener('pointercancel',()=>dragging=false);
+ let dist=0;canvas.addEventListener('wheel',e=>{camera.position.multiplyScalar(e.deltaY>0?1.07:.93);camera.position.clampLength(5,13)});
+ let lastTouch=0;canvas.addEventListener('touchmove',e=>{if(e.touches.length===2){let d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(lastTouch){camera.position.multiplyScalar(lastTouch>d?1.025:.975);camera.position.clampLength(5,13)}lastTouch=d}},{passive:true});canvas.addEventListener('touchend',()=>lastTouch=0);
+ function animate(){requestAnimationFrame(animate);renderer.render(scene,camera)}animate();
+ window.addEventListener('resize',()=>{let w=canvas.clientWidth,h=canvas.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)});
+}
+function setPaint(hex){if(bodyMat)bodyMat.color.setHex(hex);showToast('Body paint updated')}
+function resetView(){car.rotation.set(0,-.25,0);camera.position.set(6,4.2,7.5);showToast('View reset')}
+function toggleWire(){wire=!wire;car.traverse(o=>{if(o.isMesh && o.material!==bodyMat){o.material.wireframe=wire}});showToast(wire?'Detail wireframe on':'Detail wireframe off')}
+function toggleEngine(){engineMode=!engineMode;engineGroup.visible=engineMode;showToast(engineMode?'Engine bay exposed':'Engine bay hidden')}
+renderParts();
+if(window.THREE){init3D()}else{document.getElementById('view3d').insertAdjacentHTML?.('afterend','<p style="padding:20px;color:#ffb7b7">3D engine could not load. Check your internet connection.</p>')}
+</script>
+</body></html>
