@@ -119,7 +119,8 @@ function init3D(){
  window.addEventListener('resize',()=>{let w=canvas.clientWidth,h=canvas.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)});
 }
 function setPaint(hex){if(bodyMat)bodyMat.color.setHex(hex);showToast('Body paint updated')}
-function resetView(){car.rotation.set(0,-.25,0);camera.position.set(6,4.2,7.5);showToast('View reset')}
+function resetView(){car.rotation.set(0,-.25,0);camera.position.set(6,4.2,7.5);camera.lookAt(0, 0, 0);showToast('View reset')}
+camera.lookAt(0, 0, 0);
 function toggleWire(){wire=!wire;car.traverse(o=>{if(o.isMesh && o.material!==bodyMat){o.material.wireframe=wire}});showToast(wire?'Detail wireframe on':'Detail wireframe off')}
 function toggleEngine(){engineMode=!engineMode;engineGroup.visible=engineMode;showToast(engineMode?'Engine bay exposed':'Engine bay hidden')}
 renderParts();
